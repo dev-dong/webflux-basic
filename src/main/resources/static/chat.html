@@ -1,0 +1,86 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>실시간 채팅</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        #chatMessages {
+            height: 400px;
+            border: 1px solid #ccc;
+            padding: 10px;
+            overflow-y: scroll;
+            background: #f9f9f9;
+        }
+        .message {
+            margin: 5px 0;
+            padding: 5px;
+            background: white;
+            border-radius: 3px;
+        }
+        .system { background: #e1f5fe !important; color: #0277bd; }
+        #messageInput { width: 70%; padding: 10px; }
+        #usernameInput { width: 20%; padding: 10px; }
+        button { padding: 10px; background: #007bff; color: white; border: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+<h1>💬 실시간 채팅</h1>
+
+<div id="chatMessages"></div>
+
+<div style="margin-top: 10px;">
+    <input type="text" id="usernameInput" placeholder="닉네임" value="사용자1">
+    <input type="text" id="messageInput" placeholder="메시지를 입력하세요..." onkeypress="handleKeyPress(event)">
+    <button onclick="sendMessage()">전송</button>
+</div>
+
+<script>
+    let chatSource = null;
+
+    // 페이지 로드되자마자 채팅 스트림 시작
+    window.onload = function() {
+        startChatStream();
+    };
+
+    function startChatStream() {
+        chatSource = new EventSource('/api/simple/chat/stream');
+
+        chatSource.onmessage = function(event) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = event.data.includes('[시스템]') ? 'message system' : 'message';
+            messageDiv.textContent = event.data;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight; // 자동 스크롤
+        };
+    }
+
+    function sendMessage() {
+        const messageInput = document.getElementById('messageInput');
+        const usernameInput = document.getElementById('usernameInput');
+        const message = messageInput.value.trim();
+        const username = usernameInput.value.trim();
+
+        if (message) {
+            fetch('/api/simple/chat/send', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `message=${encodeURIComponent(message)}&username=${encodeURIComponent(username)}`
+            });
+
+            messageInput.value = ''; // 입력창 비우기
+        }
+    }
+
+    function handleKeyPress(event) {
+        if (event.key === 'Enter') {
+            sendMessage();
+        }
+    }
+</script>
+</body>
+</html>

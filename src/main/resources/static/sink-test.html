@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Sinks 테스트</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        .container { margin: 20px; padding: 20px; border: 2px solid #007bff; border-radius: 10px; }
+        input, button { padding: 10px; margin: 5px; }
+        button { background: #007bff; color: white; border: none; cursor: pointer; border-radius: 5px; }
+        .notifications { background: #f8f9fa; padding: 15px; height: 300px; overflow-y: scroll; border: 1px solid #dee2e6; }
+        .notification { background: white; margin: 5px 0; padding: 10px; border-left: 4px solid #007bff; }
+    </style>
+</head>
+<body>
+<h1>🎯 Sinks 체험하기</h1>
+
+<div class="container">
+    <h3>📢 알림 보내기 (데이터를 통에 넣기)</h3>
+    <input type="text" id="messageInput" placeholder="알림 내용을 입력하세요" style="width: 300px;">
+    <button onclick="sendNotification()">알림 보내기</button>
+
+    <p><strong>💡 팁:</strong> 브라우저 탭 2개 열어서 한쪽에서 알림 보내고, 다른쪽에서 받아보세요!</p>
+</div>
+
+<div class="container">
+    <h3>📺 실시간 알림 받기 (파이프에서 데이터 나오기)</h3>
+    <button onclick="startListening()">알림 받기 시작</button>
+    <button onclick="stopListening()">알림 받기 정지</button>
+    <div id="notifications" class="notifications">
+        <div style="text-align: center; color: #6c757d;">알림 받기 시작을 눌러주세요</div>
+    </div>
+</div>
+
+<script>
+    let notificationSource = null;
+
+    function sendNotification() {
+        const message = document.getElementById('messageInput').value;
+
+        if (message.trim()) {
+
+            fetch('/api/simple/notification/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message })
+            })
+                .then(response => {
+                    return response.text()
+                })
+                .then(result => {
+                    alert(result);
+                    document.getElementById('messageInput').value = '';
+                });
+        } else {
+            alert('메시지를 입력해주세요!');
+        }
+    }
+
+    function startListening() {
+        if (notificationSource) return;
+
+        document.getElementById('notifications').innerHTML = '<div style="color: green;">🎧 알림 받기 시작됨...</div>';
+
+        notificationSource = new EventSource('/api/simple/notification/stream');
+
+        notificationSource.onmessage = function(event) {
+            const notificationsDiv = document.getElementById('notifications');
+            const notificationDiv = document.createElement('div');
+            notificationDiv.className = 'notification';
+            notificationDiv.innerHTML = `📢 ${event.data}`;
+            notificationsDiv.appendChild(notificationDiv);
+            notificationsDiv.scrollTop = notificationsDiv.scrollHeight;
+        };
+
+        notificationSource.onerror = function() {
+            console.log('연결 오류 발생');
+        };
+    }
+
+    function stopListening() {
+        if (notificationSource) {
+            notificationSource.close();
+            notificationSource = null;
+            document.getElementById('notifications').innerHTML += '<div style="color: red;">🔇 알림 받기 정지됨</div>';
+        }
+    }
+</script>
+</body>
+</html>

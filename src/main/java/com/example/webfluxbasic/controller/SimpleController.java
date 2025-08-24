@@ -1,10 +1,13 @@
 package com.example.webfluxbasic.controller;
 
 import com.example.webfluxbasic.model.Todo;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,5 +32,20 @@ public class SimpleController {
         todo.setId("todo-" + (todos.size() + 1));
         todos.add(todo);
         return Mono.just(todo);
+    }
+
+    // 실시간으로 현재 시간을 1초마다 보내기
+    @GetMapping(value = "/live-time", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public Flux<String> liveTime() {
+        return Flux.interval(Duration.ofSeconds(1))
+                .take(10)
+                .map(tick -> "현재 시간: " + LocalDateTime.now());
+    }
+
+    @GetMapping(value = "/no-live-time")
+    public Flux<String> noLiveTime() {
+        return Flux.interval(Duration.ofSeconds(1))
+                .take(10)
+                .map(tick -> "현재 시간: " + LocalDateTime.now());
     }
 }
